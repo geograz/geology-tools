@@ -1,17 +1,14 @@
 # geology-tools
 
-This repository contains some tools I created as an aid for my academic and professional work in geology and geotechnics. Some codes are rather old, but still come in handy from time to time. Any improvements, either new ideas for the tools, or for the code itself are highly welcome!
+This repository contains tools that I created as an aid for my academic and professional work in geology and geotechnics. Some codes are rather old, but still come in handy from time to time.
 
-Structural geology:
-- apparent dip calculator.py
-- mean orientation calculator.py
-- stereonet.py
+## repository structure
 
-Uncertainty estimation:
-- distance_to_well.py
+- <src_misc> contains miscellaneous codes for different not further specified things and visualizations
+- <src_rockmass> contains codes for either (hard rock) structural geological or rock engineering purposes
+- <src_uncertainty> contains codes for ground-related uncertainty related work
 
-Rockmass strength:
-- RM_main.py
-- RM_lib.py
-
+## reservations
 No guaranty is given on the flawless functionality of the codes and the repository is licensed under the "MIT license".
+
+Contact me via georg.erharter@ngi.no for inquiries. Any improvements, either new ideas for the tools, or for the code itself are highly welcome!
