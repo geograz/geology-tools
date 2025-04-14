@@ -5,6 +5,7 @@ Created on Mon Apr 14 14:32:37 2025
 @author: GEr
 """
 
+import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -44,18 +45,42 @@ p_fs = Vermeer2002_eq6(gamma, D, d, phi, c)
 n_unstable = len(np.where(p_fs > 0)[0])
 print(f'{n_unstable} of {SIZE} simulations show unstable face conditions')
 
+
 ######################
 # plot results
-fig, ax = plt.subplots(figsize=(5, 4))
 
-ax.hist(p_fs, bins=30, density=False, color='grey', edgecolor='black')
+fig = plt.figure(figsize=(5, 5))
+
+gs = gridspec.GridSpec(2, 3, figure=fig, height_ratios=(1, 2),
+                       width_ratios=(1, 1, 1)) #, hspace=1)
+
+
+ax = fig.add_subplot(gs[0, 0])
+ax.hist(gamma, bins=10, color='grey', edgecolor='black')
+ax.set_xlabel(r'$\gamma_R$ [kN/m³]')
+ax.get_yaxis().set_visible(False)
+
+ax = fig.add_subplot(gs[0, 1])
+ax.hist(phi, bins=10, color='grey', edgecolor='black')
+ax.set_xlabel(r"$\varphi'$ [°]")
+ax.get_yaxis().set_visible(False)
+
+ax = fig.add_subplot(gs[0, 2])
+ax.hist(gamma, bins=10, color='grey', edgecolor='black')
+ax.set_xlabel("$c'$ [kN/m²]")
+ax.get_yaxis().set_visible(False)
+
+
+ax = fig.add_subplot(gs[1, :])
+ax.hist(p_fs, bins=30, color='grey', edgecolor='black')
 ax.axvline(x=0, color='black', ls='--', lw=2)
 
-ax.text(x = 2, y=85, s='unstable', rotation=90, ha='center')
-ax.text(x = -2, y=85, s='stable', rotation=90, ha='center')
+ax.text(x=2, y=75, s='unstable', rotation=90, ha='center')
+ax.text(x=-2, y=75, s='stable', rotation=90, ha='center')
 
 ax.set_xlabel('required tunnel face pressure $P_f$ [kPa]')
 ax.set_ylabel('n simulations')
+ax.set_title('↓', fontsize=35)
 
 plt.tight_layout()
 plt.savefig('GU_MC_Vermeer_example.pdf')
