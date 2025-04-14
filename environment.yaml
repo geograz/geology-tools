@@ -1,0 +1,15 @@
+name: geology-tools
+channels:
+- conda-forge
+- defaults
+dependencies:
+- python >= 3.13.0
+- gstools
+- matplotlib
+- numpy
+- openpyxl
+- pandas
+- pip
+- scipy
+- spyder-kernels=3.0
+- tqdm

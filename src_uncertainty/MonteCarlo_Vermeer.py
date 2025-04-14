@@ -52,7 +52,7 @@ print(f'{n_unstable} of {SIZE} simulations show unstable face conditions')
 fig = plt.figure(figsize=(5, 5))
 
 gs = gridspec.GridSpec(2, 3, figure=fig, height_ratios=(1, 2),
-                       width_ratios=(1, 1, 1)) #, hspace=1)
+                       width_ratios=(1, 1, 1))
 
 
 ax = fig.add_subplot(gs[0, 0])
@@ -84,4 +84,3 @@ ax.set_title('↓', fontsize=35)
 
 plt.tight_layout()
 plt.savefig('GU_MC_Vermeer_example.pdf')
-

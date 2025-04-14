@@ -8,6 +8,17 @@ This repository contains tools that I created as an aid for my academic and prof
 - <src_rockmass> contains codes for either (hard rock) structural geological or rock engineering purposes
 - <src_uncertainty> contains codes for ground-related uncertainty related work
 
+
+## Requirements
+
+The environment is set up using `conda`.
+
+To do this create an environment called `geology-tools` using the `environment.yaml` with the help of `conda`.
+```bash
+conda env create --file environment.yaml
+```
+
+
 ## reservations
 No guaranty is given on the flawless functionality of the codes and the repository is licensed under the "MIT license".
 
