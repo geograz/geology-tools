@@ -12,25 +12,28 @@ information about the distances from each raster point to the next well.
 import matplotlib.pyplot as plt
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 import numpy as np
-from scipy.spatial import Voronoi, voronoi_plot_2d
-from shapely.geometry import LineString, Polygon, Point
+import pandas as pd
+from pykrige.ok import OrdinaryKriging
+from rasterio.features import rasterize
+from rasterio.transform import from_origin
+from scipy.interpolate import griddata
+from scipy.ndimage import map_coordinates
+from shapely.geometry import LineString, MultiPoint
+from shapely import voronoi_polygons
 
 
 ###############################################################################
 # function definitions
 
-def compute_raster_extent(well_dict: dict, DIST: float) -> list:
+def compute_raster_extent(wells: pd.DataFrame, DIST: float) -> list:
     ''' computes the extent of the distance raster beyond the wells'''
-    coords = np.array(list(well_dict.values()))
-    x_coords, y_coords = coords[:, 0], coords[:, 1]
     # ll = lower left corner, ur = upper right corner
-    ll = np.array([x_coords.min()-DIST, y_coords.min()-DIST])
-    ur = np.array([x_coords.max()+DIST, y_coords.max()+DIST])
-
+    ll = np.array([wells['x'].min()-DIST, wells['y'].min()-DIST])
+    ur = np.array([wells['x'].max()+DIST, wells['y'].max()+DIST])
     return ll, ur
 
 
-def compute_raster_coords(ll, ur, RESOLUTION) -> list:
+def compute_raster_coords(ll: np.array, ur: np.array, RESOLUTION: int) -> list:
     ''' computes the coordinates of the raster points '''
     xs = np.linspace(ll[0], ur[0], num=int((ur[0] - ll[0]) / RESOLUTION))
     ys = np.linspace(ll[1], ur[1], num=int((ur[1] - ll[1]) / RESOLUTION))
@@ -47,90 +50,148 @@ def distance(x: float, y: float, well: list) -> float:
     return np.sqrt(dist_x**2 + dist_y**2)
 
 
+def inverse_distance_weighting(xy, z, xi, yi, power=2):
+    '''simple custom inverse distance weighting implementation'''
+    dist = np.sqrt((xi[..., None] - xy[:, 0])**2 + (yi[..., None] - xy[:, 1])**2)
+    dist[dist == 0] = 1e-10  # prevent division by zero
+    weights = 1 / dist**power
+    weights /= np.sum(weights, axis=-1, keepdims=True)
+    zi = np.sum(weights * z, axis=-1)
+    return zi
+
+
+def sample_raster_along_line(raster, extent, line, num_points=200):
+    """
+    Samples raster values along a shapely LineString.
+
+    Parameters:
+        raster (2D np.array): The raster data (e.g., interpolated surface).
+        extent (tuple): (xmin, xmax, ymin, ymax) of the raster.
+        line (shapely.geometry.LineString): Line along which to sample.
+        num_points (int): Number of sample points along the line.
+
+    Returns:
+        distances (np.array): Distance along the line for each point.
+        values (np.array): Raster values at those points.
+    """
+    xmin, xmax, ymin, ymax = extent
+    nrows, ncols = raster.shape
+
+    # Sample points along line
+    line_length = line.length
+    distances = np.linspace(0, line_length, num_points)
+    points = [line.interpolate(d) for d in distances]
+
+    # Convert spatial coords to raster indices
+    xs = np.array([p.x for p in points])
+    ys = np.array([p.y for p in points])
+
+    col_coords = (xs - xmin) / (xmax - xmin) * (ncols - 1)
+    row_coords = (ys - ymin) / (ymax - ymin) * (nrows - 1)
+    row_coords = (nrows - 1) - row_coords  # flip Y (origin='lower')
+
+    # Sample raster using bilinear interpolation
+    values = map_coordinates(raster, [row_coords, col_coords], order=1)
+
+    return distances, values
+
+
+def add_wells_to_plot(wells: pd.DataFrame, ax,
+                      add_values: bool = False) -> None:
+    '''add well positions to a map'''
+    for i in range(len(wells)):
+        ax.scatter(wells.iloc[i]['x'], wells.iloc[i]['y'], color='grey',
+                   edgecolor='black', marker='D', zorder=10)
+        ax.annotate(wells.iloc[i]['name'], wells.iloc[i][['x', 'y']]+3)
+        if add_values is True:
+            ax.annotate(wells.iloc[i]['value'], wells.iloc[i][['x', 'y']]-3,
+                        va='top')
+
+
+def draw_map_grid(ax, ll: np.array, ur: np.array,
+                  resolution: float = 50) -> None:
+    '''function draws custom grid over a map'''
+    ax.set_xticks(np.arange(start=ll[0], stop=ur[0], step=resolution))
+    ax.set_yticks(np.arange(start=ll[1], stop=ur[1], step=resolution))
+    ax.grid(alpha=0.5)
+
+    ax.set_xlabel('m')
+    ax.set_ylabel('m')
+
+
 ###############################################################################
 # static variables / constants and well dictionary
 
 DIST = 30  # [m] extend of raster beyond wells
 RASTER_RESOLUTION = 1  # [m]  resolution of raster
 GRID_RESOLUTION = 50  # [m]  resolution of grid over map
-SAVE_RASTER = False  # whether or not a .csv raster should be saved
-SAVE_IMAGE = False  # whether or not an image of the distances should be saved
+SAVE_IMAGES = True  # whether or not an images should be saved
+VALUE_RANGE = (0, 100)  # range of values to assign to wells
+PROFILE = LineString([(140, 170), (100, 340)])  # profile line
+N_SAMPLE_POINTS = 100  # points to sample along profile
 
-# dictionary with drillings: keys= drilling names, values= drilling coordinates
-# exemplary drillings
-WELLS = {'ED0': [110, 220],
-         'ED1': [130, 230],
-         'ED2': [100, 260],
-         'ED3': [160, 280],
-         'ED4': [105, 310],
-         'ED5': [240, 225],
-         'ED6': [130, 200],
-         'ED7': [220, 300]}
+# dataframe with exemplary drillings
+df_WELLS = pd.DataFrame({
+    'name': ['ED0', 'ED1', 'ED2', 'ED3', 'ED4', 'ED5', 'ED6', 'ED7'],
+    'x': [110, 130, 100, 160, 105, 240, 130, 220],
+    'y': [220, 230, 260, 280, 310, 225, 200, 300],
+    'value': [50,  6, 20, 72, 38, 9,  22, 88],
+    })
 
 ###############################################################################
 # computation of distances to wells
 
-ll, ur = compute_raster_extent(WELLS, DIST)
+ll, ur = compute_raster_extent(df_WELLS, DIST)
 extent_x, extent_y = ur[0] - ll[0], ur[1] - ll[1]
 xs, ys = compute_raster_coords(ll, ur, RASTER_RESOLUTION)
 
 # compute min distance between each raster point and all wells
-dists = [distance(xs, ys, well) for well in list(WELLS.values())]
+dists = [distance(xs, ys, well) for well in df_WELLS[['x', 'y']].values]
 distance_raster = np.dstack(dists).min(axis=2)
-
-# eventually save result as coordinates with scalar values
-if SAVE_RASTER is True:
-    distance_raster = np.vstack((xs.flatten(), ys.flatten(),
-                                 distance_raster.flatten())).T
-    np.savetxt(r'distance_raster.csv', distance_raster, delimiter=',')
 
 ###############################################################################
 # computation of voronoi cells
 
-coords_array = np.vstack(([v[0] for v in list(WELLS.values())],
-                          [v[1] for v in list(WELLS.values())])).T
+vor = voronoi_polygons(MultiPoint(df_WELLS[['x', 'y']].values), ordered=True)
 
-vor = Voronoi(coords_array)
+minx, miny = ll
+maxx, maxy = ur
+width = int((maxx - minx) / RASTER_RESOLUTION)
+height = int((maxy - miny) / RASTER_RESOLUTION)
 
-# Define your line segment
-line = LineString([(170, 170), (170, 340)])
+transform = from_origin(minx, maxy, RASTER_RESOLUTION, RASTER_RESOLUTION)
 
-# Prepare a list to store results
-intersections = []
+shapes = [(geom, value) for geom, value in zip(vor.geoms,
+                                               df_WELLS['value'].values)]
 
-# Loop through each Voronoi region
-for i, region_index in enumerate(vor.point_region):
-    region = vor.regions[region_index]
-    print(region)
+voronoi_raster = rasterize(
+    shapes,
+    out_shape=(height, width),
+    transform=transform,
+    fill=0,  # value for areas not covered by any polygon
+    dtype='int32'
+)
 
-    # # Skip open (infinite) regions
-    # if -1 in region or len(region) == 0:
-    #     continue
+voronoi_raster = np.flip(voronoi_raster, 0)
 
-    # Get the vertices of the region
-    polygon_coords = [vor.vertices[v] for v in region]
-    poly = Polygon(polygon_coords)
+###############################################################################
+# computation of different interpolations
 
-    # Check intersection with the line
-    if poly.intersects(line):
-        inter = poly.intersection(line)
-    
-        # Handle case where intersection is a line segment or point
-        if inter.length > 0:
-            intersections.append({
-                "point_index": i,  # index in the original points array
-                "intersection": inter,
-                "region_coords": polygon_coords
-            })
+# ---- 1. Linear Interpolation ----
+linear_interp = griddata(df_WELLS[['x', 'y']].values, df_WELLS['value'].values,
+                         (xs, ys), method='linear')
 
-# Sort the intersections along the line
-intersections.sort(key=lambda x: line.project(x["intersection"].centroid))
+# ---- 2. Inverse Distance Weighting ----
+idw_interp = inverse_distance_weighting(
+    df_WELLS[['x', 'y']].values, df_WELLS['value'].values, xs, ys)
 
-# Output: List of regions intersected by the line, in order
-for inter in intersections:
-    segment = inter["intersection"]
-    print(f"Line intersects region {inter['point_index']} from {segment.bounds[0:2]} to {segment.bounds[2:4]}")
-
+# ---- 3. Ordinary Kriging ----
+OK = OrdinaryKriging(
+    df_WELLS['x'].values, df_WELLS['y'].values,
+    df_WELLS['value'].values/max(VALUE_RANGE),
+    variogram_model='linear', verbose=False, nlags=2)
+kriging_interp, _ = OK.execute('grid', xs[0], ys[:, 0])
+kriging_interp *= max(VALUE_RANGE)
 
 ###############################################################################
 # result visualization
@@ -152,22 +213,11 @@ CS = ax.contour(xs, ys, distance_raster, levels=np.arange(0, 1000, 15),
 
 ax.clabel(CS, CS.levels, inline=True, fmt='%d')
 
-# add well positions to plot
-for i, d in enumerate(list(WELLS.values())):
-    ax.scatter(d[0], d[1], color='grey', edgecolor='black', marker='D')
-    ax.annotate(list(WELLS.keys())[i], (d[0]+1, d[1]+1))
+add_wells_to_plot(df_WELLS, ax)
 
 ax.set_aspect('equal')
 
-# draw grid over map
-ax.set_xticks(np.arange(start=ll[0], stop=ur[0], step=GRID_RESOLUTION))
-ax.set_yticks(np.arange(start=ll[1], stop=ur[1], step=GRID_RESOLUTION))
-ax.grid(alpha=0.5)
-
-ax.xaxis.set_ticklabels([])
-ax.yaxis.set_ticklabels([])
-ax.set_xlabel(f'{extent_x} m')
-ax.set_ylabel(f'{extent_y} m')
+draw_map_grid(ax, ll, ur)
 
 # add colorbar to plot
 divider = make_axes_locatable(ax)
@@ -177,37 +227,48 @@ cbar = plt.colorbar(im, cax=cax)
 cbar.set_label('distance to drillings [m]')
 
 plt.tight_layout()
-
-# eventually save a visualization of the distance map
-if SAVE_IMAGE is True:
-    plt.savefig('distance_to_drilling.pdf')
+plt.savefig('GU_distance_to_well.pdf')
+plt.close()
 
 
 #######
-# plot voronoi cells
-fig = voronoi_plot_2d(vor, show_vertices=False, line_colors='black',
-                      line_width=2, point_size=2)
-fig.set_size_inches(6, 5)
+# plot interpolations
+titles = ['Voronoi', 'Linear Interpolation', 'Inverse Distance Weighting',
+          'Ordinary Kriging']
+datasets = [voronoi_raster, linear_interp, idw_interp, kriging_interp]
 
-ax = plt.gca()
-# add well positions to plot
-for i, d in enumerate(list(WELLS.values())):
-    ax.scatter(d[0], d[1], color='grey', edgecolor='black', marker='D',
-               zorder=10)
-    ax.annotate(list(WELLS.keys())[i], (d[0]+1, d[1]+1))
 
-ax.set_xlim(left=ll[0], right=ur[0])
-ax.set_ylim(bottom=ll[1], top=ur[1])
-ax.set_aspect('equal')
+for i, (title, data) in enumerate(zip(titles, datasets)):
+    fig, axs = plt.subplots(nrows=2, ncols=1, height_ratios=(5, 1),
+                            figsize=(4.5, 6))
 
-# draw grid over map
-ax.set_xticks(np.arange(start=ll[0], stop=ur[0], step=GRID_RESOLUTION))
-ax.set_yticks(np.arange(start=ll[1], stop=ur[1], step=GRID_RESOLUTION))
-ax.grid(alpha=0.5)
+    im = axs[0].imshow(
+        data, origin='lower', cmap='Greys',
+        extent=(ll[0]-RASTER_RESOLUTION/2, ur[0]+RASTER_RESOLUTION/2,
+                ll[1]-RASTER_RESOLUTION/2, ur[1]+RASTER_RESOLUTION/2),
+        vmin=min(VALUE_RANGE), vmax=max(VALUE_RANGE))
+    add_wells_to_plot(df_WELLS, axs[0], add_values=True)
+    axs[0].plot(PROFILE.xy[0], PROFILE.xy[1], color='red', lw=4)
 
-# ax.xaxis.set_ticklabels([])
-# ax.yaxis.set_ticklabels([])
-# ax.set_xlabel(f'{extent_x} m')
-# ax.set_ylabel(f'{extent_y} m')
+    draw_map_grid(axs[0], ll, ur)
 
-plt.tight_layout()
+    axs[0].set_title(title)
+    plt.colorbar(mappable=im, label='value', ax=axs[0],
+                 orientation='horizontal')
+
+    if title == 'Voronoi':
+        data = np.flip(data, 0)
+    distances, values = sample_raster_along_line(
+        raster=data, extent=(minx, maxx, miny, maxy), line=PROFILE,
+        num_points=200)
+    if title == 'Voronoi':
+        values = np.flip(values, 0)
+    axs[1].plot(distances, values, color='black')
+    axs[1].set_xlim(left=0, right=PROFILE.length)
+    axs[1].set_ylim(bottom=min(VALUE_RANGE), top=max(VALUE_RANGE))
+    axs[1].set_ylabel('value')
+    axs[1].set_xlabel('distance along profile')
+
+    plt.tight_layout()
+    plt.savefig(f'GM_Param_Interp{i}.pdf')
+    plt.close()
