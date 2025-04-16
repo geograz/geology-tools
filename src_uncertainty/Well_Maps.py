@@ -104,8 +104,8 @@ def add_wells_to_plot(wells: pd.DataFrame, ax,
                    edgecolor='black', marker='D', zorder=10)
         ax.annotate(wells.iloc[i]['name'], wells.iloc[i][['x', 'y']]+3)
         if add_values is True:
-            ax.annotate(wells.iloc[i]['value'], wells.iloc[i][['x', 'y']]-3,
-                        va='top')
+            ax.annotate(wells.iloc[i]['value'],
+                        (wells.iloc[i]['x']+3, wells.iloc[i]['y']-3), va='top')
 
 
 def draw_map_grid(ax, ll: np.array, ur: np.array,
@@ -117,6 +117,50 @@ def draw_map_grid(ax, ll: np.array, ur: np.array,
 
     ax.set_xlabel('m')
     ax.set_ylabel('m')
+
+
+def uncertainty_map(uncertainty_raster: np.array, iso_line_spacing: float,
+                    df_WELLS: pd.DataFrame, colorbar_label: str,
+                    filename: str) -> None:
+    '''creates a 2D map of whatever uncertainty representing raster is given as
+    input'''
+    fig, ax = plt.subplots(figsize=(6, 5))
+
+    # add raster image to plot
+    im = ax.imshow(
+        uncertainty_raster, cmap='Greys', origin='lower',
+        extent=(ll[0]-RASTER_RESOLUTION/2, ur[0]+RASTER_RESOLUTION/2,
+                ll[1]-RASTER_RESOLUTION/2, ur[1]+RASTER_RESOLUTION/2))
+
+    # add distance contour lines to plot
+    CS = ax.contour(
+        xs, ys, uncertainty_raster,
+        levels=np.arange(0, 1000, iso_line_spacing), colors='black', alpha=0.5,
+        origin='lower', linewidths=.5,
+        extent=(ll[0]-RASTER_RESOLUTION/2, ur[0]+RASTER_RESOLUTION/2,
+                ll[1]-RASTER_RESOLUTION/2, ur[1]+RASTER_RESOLUTION/2))
+
+    if iso_line_spacing.is_integer() is True:
+        ax.clabel(CS, CS.levels, inline=True, fmt='%d')
+    else:
+        ax.clabel(CS, CS.levels, inline=True)
+
+    add_wells_to_plot(df_WELLS, ax)
+
+    ax.set_aspect('equal')
+
+    draw_map_grid(ax, ll, ur)
+
+    # add colorbar to plot
+    divider = make_axes_locatable(ax)
+    cax = divider.append_axes("right", size="5%", pad=0.05)
+
+    cbar = plt.colorbar(im, cax=cax)
+    cbar.set_label(colorbar_label)
+
+    plt.tight_layout()
+    plt.savefig(filename)
+    plt.close()
 
 
 ###############################################################################
@@ -135,7 +179,7 @@ df_WELLS = pd.DataFrame({
     'name': ['ED0', 'ED1', 'ED2', 'ED3', 'ED4', 'ED5', 'ED6', 'ED7'],
     'x': [110, 130, 100, 160, 105, 240, 130, 220],
     'y': [220, 230, 260, 280, 310, 225, 200, 300],
-    'value': [50,  6, 20, 72, 38, 9,  22, 88],
+    'value': [45,  6, 20, 72, 38, 12,  22, 79],
     })
 
 ###############################################################################
@@ -189,58 +233,35 @@ idw_interp = inverse_distance_weighting(
 OK = OrdinaryKriging(
     df_WELLS['x'].values, df_WELLS['y'].values,
     df_WELLS['value'].values/max(VALUE_RANGE),
-    variogram_model='linear', verbose=False, nlags=2)
-kriging_interp, _ = OK.execute('grid', xs[0], ys[:, 0])
+    variogram_model='linear', verbose=False, nlags=3)
+kriging_interp, kriging_variance = OK.execute('grid', xs[0], ys[:, 0])
+
 kriging_interp *= max(VALUE_RANGE)
+kriging_std = np.sqrt(kriging_variance * max(VALUE_RANGE))
 
 ###############################################################################
 # result visualization
 
 #######
-# plot uncertainty distance map
-fig, ax = plt.subplots(figsize=(6, 5))
+# plot uncertainty maps
 
-# add raster image to plot
-im = ax.imshow(distance_raster, cmap='Greys', origin='lower',
-               extent=(ll[0]-RASTER_RESOLUTION/2, ur[0]+RASTER_RESOLUTION/2,
-                       ll[1]-RASTER_RESOLUTION/2, ur[1]+RASTER_RESOLUTION/2))
+uncertainty_map(distance_raster, 15, df_WELLS, 'distance to drillings [m]',
+                'GU_distance_to_well.pdf')
 
-# add distance contour lines to plot
-CS = ax.contour(xs, ys, distance_raster, levels=np.arange(0, 1000, 15),
-                colors='black', alpha=0.5, origin='lower', linewidths=.5,
-                extent=(ll[0]-RASTER_RESOLUTION/2, ur[0]+RASTER_RESOLUTION/2,
-                        ll[1]-RASTER_RESOLUTION/2, ur[1]+RASTER_RESOLUTION/2))
-
-ax.clabel(CS, CS.levels, inline=True, fmt='%d')
-
-add_wells_to_plot(df_WELLS, ax)
-
-ax.set_aspect('equal')
-
-draw_map_grid(ax, ll, ur)
-
-# add colorbar to plot
-divider = make_axes_locatable(ax)
-cax = divider.append_axes("right", size="5%", pad=0.05)
-
-cbar = plt.colorbar(im, cax=cax)
-cbar.set_label('distance to drillings [m]')
-
-plt.tight_layout()
-plt.savefig('GU_distance_to_well.pdf')
-plt.close()
+uncertainty_map(kriging_std, 0.5, df_WELLS, 'kriging standard deviation',
+                'GU_kriging_std.pdf')
 
 
 #######
 # plot interpolations
-titles = ['Voronoi', 'Linear Interpolation', 'Inverse Distance Weighting',
+titles = ['Thiessen polygons', 'Linear Interpolation', 'Inverse Distance Weighting',
           'Ordinary Kriging']
 datasets = [voronoi_raster, linear_interp, idw_interp, kriging_interp]
 
 
 for i, (title, data) in enumerate(zip(titles, datasets)):
     fig, axs = plt.subplots(nrows=2, ncols=1, height_ratios=(5, 1),
-                            figsize=(4.5, 6))
+                            figsize=(4.5, 6.5))
 
     im = axs[0].imshow(
         data, origin='lower', cmap='Greys',
@@ -256,12 +277,12 @@ for i, (title, data) in enumerate(zip(titles, datasets)):
     plt.colorbar(mappable=im, label='value', ax=axs[0],
                  orientation='horizontal')
 
-    if title == 'Voronoi':
+    if title == 'Thiessen polygons':
         data = np.flip(data, 0)
     distances, values = sample_raster_along_line(
         raster=data, extent=(minx, maxx, miny, maxy), line=PROFILE,
         num_points=200)
-    if title == 'Voronoi':
+    if title == 'Thiessen polygons':
         values = np.flip(values, 0)
     axs[1].plot(distances, values, color='black')
     axs[1].set_xlim(left=0, right=PROFILE.length)
