@@ -21,7 +21,8 @@ SAVE_FOLDER = r'C:\Users\GEr\Dropbox\Apps\Overleaf\Habilitation_CRC_style\Chapte
 CPT_ID = 1153  # ID of CPT that is used for demonstration purpose
 
 
-df = pd.read_csv(fr'{DATA_FOLDER}\CPT_PremstallerGeotechnik_revised.csv')
+df = pd.read_csv(fr'{DATA_FOLDER}\CPT_PremstallerGeotechnik_revised.csv',
+                 low_memory=False)
 
 # only use CPTu tests
 df = df[df['test_type'] == 'CPTu']
@@ -156,32 +157,69 @@ plt.savefig(fr'{SAVE_FOLDER}\SC_barchart.pdf')
 plt.close()
 
 
-
 #######################
 # ---- pairwise data
 
 # scatterplots
+fig, ax = plt.subplots(figsize=(4, 4))
 
-# fig, ax = plt.subplots()
+ax.scatter(cpt['Fr (%)'], cpt['Qtn (-)'], color='grey', edgecolor='black',
+           alpha=0.5)
 
-# for sbt in df.groupby('Mod. SBTn (-)'):
-#     ax.scatter(sbt[1]['Fr (%)'], sbt[1]['Qtn (-)'], label=sbt[0])
+ax.set_xscale('log')
+ax.set_yscale('log')
 
-# ax.set_xscale('log')
-# ax.set_yscale('log')
+ax.yaxis.set_major_formatter(formatter)
+ax.set_xticks([0.1, 1, 10])
+ax.set_xticklabels(['0.1', '1', '10'])
 
-# ax.legend()
+ax.set_xlabel('Fr (%)')
+ax.set_ylabel('Qtn (-)')
 
-# ax.set_xlim(left=0.1, right=10)
-# ax.set_ylim(bottom=1, top=1000)
+ax.set_xlim(left=0.1, right=10)
+ax.set_ylim(bottom=1, top=1000)
 
-# plt.tight_layout()
+ax.grid(alpha=0.5)
 
-#     bubble charts
+plt.tight_layout()
+plt.savefig(fr'{SAVE_FOLDER}\SC_scatterplot.pdf')
+plt.close()
+
 
 # 2D histogram
+fig, ax = plt.subplots(figsize=(4, 4))
+
+ax.hist2d(np.log(cpt['Fr (%)']), np.log(cpt['Qtn (-)']), bins=10, cmap='Grays')
+
+ax.set_xticks(np.log([0.1, 1, 10]))
+ax.set_xticklabels(['0.1', '1', '10'])
+ax.set_yticks(np.log([1, 10, 100, 1000]))
+ax.set_yticklabels(['1', '10', '100', '1000'])
+
+ax.set_xlabel('Fr (%)')
+ax.set_ylabel('Qtn (-)')
+
+plt.tight_layout()
+plt.savefig(fr'{SAVE_FOLDER}\SC_2Dhistogram.pdf')
+plt.close()
 
 # hexbin plot
+fig, ax = plt.subplots(figsize=(4, 4))
+
+ax.hexbin(np.log(cpt['Fr (%)']), np.log(cpt['Qtn (-)']), gridsize=10,
+          cmap='Grays')
+
+ax.set_xticks(np.log([0.1, 1, 10]))
+ax.set_xticklabels(['0.1', '1', '10'])
+ax.set_yticks(np.log([1, 10, 100, 1000]))
+ax.set_yticklabels(['1', '10', '100', '1000'])
+
+ax.set_xlabel('Fr (%)')
+ax.set_ylabel('Qtn (-)')
+
+plt.tight_layout()
+plt.savefig(fr'{SAVE_FOLDER}\SC_hexbin.pdf')
+plt.close()
 
 
 #######################
