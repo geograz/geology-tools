@@ -223,18 +223,24 @@ plt.close()
 
 
 #######################
-# ---- 1 dimensional data
+# ---- one-dimensional data
 
 # lineplots incl. variants like stacked lineplots and fill-between
 
 fig, axs = plt.subplots(nrows=1, ncols=2, figsize=(5, 6))
 
-
-axs[0].plot(cpt['Qtn (-)'], cpt['Depth (m)'])
-axs[1].plot(cpt['Fr (%)'], cpt['Depth (m)'])
+axs[0].plot(cpt['Qtn (-)'], cpt['Depth (m)'], color='black')
+axs[1].plot(cpt['Fr (%)'], cpt['Depth (m)'], color='black')
 
 axs[0].set_ylim(top=0, bottom=cpt['Depth (m)'].max())
 axs[1].set_ylim(top=0, bottom=cpt['Depth (m)'].max())
+
+axs[0].set_ylabel('Depth (m)')
+axs[0].set_xlabel('Qtn (-)')
+axs[1].set_xlabel('Fr (%)')
+
+axs[0].grid(alpha=0.5)
+axs[1].grid(alpha=0.5)
 
 plt.tight_layout()
 
