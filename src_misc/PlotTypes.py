@@ -5,37 +5,48 @@ Created on Wed Apr 16 18:21:16 2025
 @author: GEr
 """
 
+from matplotlib.lines import Line2D
+from matplotlib.patches import Rectangle, Patch
 import matplotlib.pyplot as plt
 from matplotlib.ticker import ScalarFormatter
 import numpy as np
 import pandas as pd
 
 
+def q25(x):
+    return x.quantile(0.25)
+
+
+def q75(x):
+    return x.quantile(0.75)
+
 #######################
 # load and preprocess data
 #######################
 
-DATA_FOLDER = r'C:\Users\GEr\Downloads\Database_CPT_PremstallerGeotechnik'
+DATA_FOLDER_CPT = r'C:\Users\GEr\Downloads\Database_CPT_PremstallerGeotechnik'
+DATA_FOLDER_TBM = r'C:\Users\GEr\Downloads'
 SAVE_FOLDER = r'C:\Users\GEr\Dropbox\Apps\Overleaf\Habilitation_CRC_style\Chapters\FundamentalsScience\Figures\plots'
 
 CPT_ID = 1153  # ID of CPT that is used for demonstration purpose
 
-
-df = pd.read_csv(fr'{DATA_FOLDER}\CPT_PremstallerGeotechnik_revised.csv',
-                 low_memory=False)
+df_cpt = pd.read_csv(
+    fr'{DATA_FOLDER_CPT}\CPT_PremstallerGeotechnik_revised.csv',
+    low_memory=False)
 
 # only use CPTu tests
-df = df[df['test_type'] == 'CPTu']
-df = df[df['Mod. SBTn (-)'] > 0]
-df = df[df['Fr (%)'] > 0]
+df_cpt = df_cpt[df_cpt['test_type'] == 'CPTu']
+df_cpt = df_cpt[df_cpt['Mod. SBTn (-)'] > 0]
+df_cpt = df_cpt[df_cpt['Fr (%)'] > 0]
 
-# # pick random 10 CPTs out of dataset
-# rng = np.random.default_rng(seed=8)
-# ids = rng.choice(df['ID'].unique(), size=50, replace=False)
-# df = df[df['ID'].isin(ids)]
+cpt = df_cpt[df_cpt['ID'] == CPT_ID]
 
-cpt = df[df['ID'] == CPT_ID]
+df_TBM = pd.read_excel(fr'{DATA_FOLDER_TBM}\TBM_A_2_synthetic_advance.xlsx')
 
+df_TBM_summary = df_TBM.groupby('Stroke number [-]')['torque ratio [-]'].agg(
+    ['min', 'max', 'mean', 'median', q25, q75]).reset_index()
+
+df_TBM_summary = df_TBM_summary[df_TBM_summary['Stroke number [-]'] <= 20]
 
 #######################
 # plots
@@ -227,10 +238,19 @@ plt.close()
 
 # lineplots incl. variants like stacked lineplots and fill-between
 
+# scatterplot 1D
+
 fig, axs = plt.subplots(nrows=1, ncols=2, figsize=(5, 6))
 
-axs[0].plot(cpt['Qtn (-)'], cpt['Depth (m)'], color='black')
-axs[1].plot(cpt['Fr (%)'], cpt['Depth (m)'], color='black')
+axs[0].scatter(cpt['Qtn (-)'], cpt['Depth (m)'],
+               color='grey', edgecolor='grey', alpha=0.5, s=3)
+axs[1].scatter(cpt['Fr (%)'], cpt['Depth (m)'],
+               color='grey', edgecolor='grey', alpha=0.5, s=3)
+
+axs[0].plot(cpt['Qtn (-)'].rolling(50, center=True).mean(),
+            cpt['Depth (m)'], color='black')
+axs[1].plot(cpt['Fr (%)'].rolling(50, center=True).mean(),
+            cpt['Depth (m)'], color='black')
 
 axs[0].set_ylim(top=0, bottom=cpt['Depth (m)'].max())
 axs[1].set_ylim(top=0, bottom=cpt['Depth (m)'].max())
@@ -243,10 +263,40 @@ axs[0].grid(alpha=0.5)
 axs[1].grid(alpha=0.5)
 
 plt.tight_layout()
-
-# scatterplot 1D
+plt.savefig(fr'{SAVE_FOLDER}\SC_1D_line_scatter.pdf')
+plt.close()
 
 # Candlestick chart
+fig, ax = plt.subplots(figsize=(8, 4))
+
+# Plot candles
+for idx, (stroke, values) in enumerate(df_TBM_summary.iterrows()):
+    # Plot the candle (body)
+    ax.bar(idx, values['q75'] - values['q25'], 0.6, bottom=values['q25'],
+           color='grey')
+    # Plot the wick
+    ax.vlines(idx, values['min'], values['max'], color='black', linewidth=1.5)
+    ax.scatter(idx, values['median'], color='white', edgecolor='black')
+
+ax.set_xticks(df_TBM_summary.index)
+ax.set_xlabel('TBM stroke numbers')
+ax.set_ylabel('torque ratio [-]')
+ax.grid(alpha=0.3)
+ax.set_xlim(left=df_TBM_summary.index.min()-.5,
+            right=df_TBM_summary.index.max()+.5)
+# Create a custom legend to explain a single candle
+legend_elements = [Line2D([0], [0], color='black', lw=1.5, label='min - max'),
+                   Rectangle((0, 0), 1, 1, color='grey', label='IQR'),
+                   Line2D([0], [0], marker='o', color='white',
+                          markerfacecolor='white', markeredgecolor='black',
+                          label='median')]
+ax.legend(handles=legend_elements, loc='lower right',
+          title='Candle Interpretation')
+
+plt.tight_layout()
+plt.savefig(fr'{SAVE_FOLDER}\SC_candlestick.pdf')
+plt.close()
+
 
 #######################
 # ---- gridded data
