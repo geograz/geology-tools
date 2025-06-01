@@ -24,14 +24,13 @@ def q75(x):
 # load and preprocess data
 #######################
 
-DATA_FOLDER_CPT = r'C:\Users\GEr\Downloads\Database_CPT_PremstallerGeotechnik'
-DATA_FOLDER_TBM = r'C:\Users\GEr\Downloads'
+DATA_FOLDER = r'C:\Users\GEr\Dropbox\GEORG\Studium\05_Habil\BackgroundData'
 SAVE_FOLDER = r'C:\Users\GEr\Dropbox\Apps\Overleaf\Habilitation_CRC_style\Chapters\FundamentalsScience\Figures\plots'
 
 CPT_ID = 1153  # ID of CPT that is used for demonstration purpose
 
 df_cpt = pd.read_csv(
-    fr'{DATA_FOLDER_CPT}\CPT_PremstallerGeotechnik_revised.csv',
+    fr'{DATA_FOLDER}\CPT_PremstallerGeotechnik_revised.csv',
     low_memory=False)
 
 # only use CPTu tests
@@ -41,7 +40,7 @@ df_cpt = df_cpt[df_cpt['Fr (%)'] > 0]
 
 cpt = df_cpt[df_cpt['ID'] == CPT_ID]
 
-df_TBM = pd.read_excel(fr'{DATA_FOLDER_TBM}\TBM_A_2_synthetic_advance.xlsx')
+df_TBM = pd.read_excel(fr'{DATA_FOLDER}\TBM_A_2_synthetic_advance.xlsx')
 
 df_TBM_summary = df_TBM.groupby('Stroke number [-]')['torque ratio [-]'].agg(
     ['min', 'max', 'mean', 'median', q25, q75]).reset_index()
@@ -300,9 +299,35 @@ plt.close()
 
 #######################
 # ---- gridded data
-# maps / gridded data
 
 # heatmaps
+
+# Calculate Pearson correlation matrix
+corr_matrix = cpt[[
+    'qc (MPa)', 'fs (kPa)', 'u2 (kPa)', 'qt (MPa)', 'Rf (%)', 'Qt (-)',
+    'Qtn (-)', 'Fr (%)', 'U2 (-)']].corr(method='pearson')
+
+# Plot heatmap
+fig, ax = plt.subplots(figsize=(8, 6))
+cax = ax.matshow(corr_matrix, cmap='RdGy_r', vmin=-1, vmax=1)
+
+# Add colorbar
+fig.colorbar(cax)
+
+# Set axis labels
+ax.set_xticks(range(len(corr_matrix.columns)))
+ax.set_yticks(range(len(corr_matrix.columns)))
+ax.set_xticklabels(corr_matrix.columns, rotation=45, ha='left')
+ax.set_yticklabels(corr_matrix.columns)
+
+# Annotate correlation values
+for (i, j), val in np.ndenumerate(corr_matrix.values):
+    ax.text(j, i, f'{val:.2f}', ha='center', va='center',
+            color='white' if abs(val) > 0.5 else 'black')
+
+plt.tight_layout()
+plt.savefig(fr'{SAVE_FOLDER}\SC_CorrHeatmap.pdf')
+plt.close()
 
 
 #######################
