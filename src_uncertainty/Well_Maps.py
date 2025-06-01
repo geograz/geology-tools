@@ -23,7 +23,7 @@ from shapely import voronoi_polygons
 
 
 ###############################################################################
-# function definitions
+# ---- function definitions
 
 def compute_raster_extent(wells: pd.DataFrame, DIST: float) -> list:
     ''' computes the extent of the distance raster beyond the wells'''
@@ -164,15 +164,19 @@ def uncertainty_map(uncertainty_raster: np.array, iso_line_spacing: float,
 
 
 ###############################################################################
-# static variables / constants and well dictionary
+# ---- static variables / constants
 
 DIST = 30  # [m] extend of raster beyond wells
-RASTER_RESOLUTION = 1  # [m]  resolution of raster
-GRID_RESOLUTION = 50  # [m]  resolution of grid over map
+RASTER_RESOLUTION = 1  # [m]  horizontal resolution of raster
+GRID_RESOLUTION = 1000  # [m]  resolution of grid over map
 SAVE_IMAGES = True  # whether or not an images should be saved
 VALUE_RANGE = (0, 100)  # range of values to assign to wells
+PLOT_PROFILE = True  # if a profile should be drawn through the maps
 PROFILE = LineString([(140, 170), (100, 340)])  # profile line
 N_SAMPLE_POINTS = 100  # points to sample along profile
+
+###############################################################################
+# ---- either define well dictionary or load real data
 
 # dataframe with exemplary drillings
 df_WELLS = pd.DataFrame({
@@ -182,8 +186,9 @@ df_WELLS = pd.DataFrame({
     'value': [45,  6, 20, 72, 38, 12,  22, 79],
     })
 
+
 ###############################################################################
-# computation of distances to wells
+# ---- computation of distances to wells
 
 ll, ur = compute_raster_extent(df_WELLS, DIST)
 extent_x, extent_y = ur[0] - ll[0], ur[1] - ll[1]
@@ -192,9 +197,10 @@ xs, ys = compute_raster_coords(ll, ur, RASTER_RESOLUTION)
 # compute min distance between each raster point and all wells
 dists = [distance(xs, ys, well) for well in df_WELLS[['x', 'y']].values]
 distance_raster = np.dstack(dists).min(axis=2)
+print('distances to wells computed')
 
 ###############################################################################
-# computation of voronoi cells
+# ---- computation of voronoi cells
 
 vor = voronoi_polygons(MultiPoint(df_WELLS[['x', 'y']].values), ordered=True)
 
@@ -217,19 +223,24 @@ voronoi_raster = rasterize(
 )
 
 voronoi_raster = np.flip(voronoi_raster, 0)
+print('voronoi raster computed')
 
 ###############################################################################
-# computation of different interpolations
+# ---- computation of different interpolations
 
-# ---- 1. Linear Interpolation ----
+# 1. Linear Interpolation
 linear_interp = griddata(df_WELLS[['x', 'y']].values, df_WELLS['value'].values,
                          (xs, ys), method='linear')
+print('linear interpolation computed')
 
-# ---- 2. Inverse Distance Weighting ----
+# 2. Inverse Distance Weighting
+# NOTE: can be very memory intensive with high raster reslutions!
 idw_interp = inverse_distance_weighting(
     df_WELLS[['x', 'y']].values, df_WELLS['value'].values, xs, ys)
+print('Inverse Distance Weighting computed')
 
-# ---- 3. Ordinary Kriging ----
+# 3. Ordinary Kriging
+# NOTE: can be very memory intensive with high raster reslutions!
 OK = OrdinaryKriging(
     df_WELLS['x'].values, df_WELLS['y'].values,
     df_WELLS['value'].values/max(VALUE_RANGE),
@@ -238,9 +249,10 @@ kriging_interp, kriging_variance = OK.execute('grid', xs[0], ys[:, 0])
 
 kriging_interp *= max(VALUE_RANGE)
 kriging_std = np.sqrt(kriging_variance * max(VALUE_RANGE))
+print('Ordinary Kriging computed')
 
 ###############################################################################
-# result visualization
+# ---- result visualization
 
 #######
 # plot uncertainty maps
@@ -254,8 +266,8 @@ uncertainty_map(kriging_std, 0.5, df_WELLS, 'kriging standard deviation',
 
 #######
 # plot interpolations
-titles = ['Thiessen polygons', 'Linear Interpolation', 'Inverse Distance Weighting',
-          'Ordinary Kriging']
+titles = ['Thiessen polygons', 'Linear Interpolation',
+          'Inverse Distance Weighting', 'Ordinary Kriging']
 datasets = [voronoi_raster, linear_interp, idw_interp, kriging_interp]
 
 
@@ -269,9 +281,8 @@ for i, (title, data) in enumerate(zip(titles, datasets)):
                 ll[1]-RASTER_RESOLUTION/2, ur[1]+RASTER_RESOLUTION/2),
         vmin=min(VALUE_RANGE), vmax=max(VALUE_RANGE))
     add_wells_to_plot(df_WELLS, axs[0], add_values=True)
-    axs[0].plot(PROFILE.xy[0], PROFILE.xy[1], color='red', lw=4)
 
-    draw_map_grid(axs[0], ll, ur)
+    draw_map_grid(axs[0], ll, ur, resolution=GRID_RESOLUTION)
 
     axs[0].set_title(title)
     plt.colorbar(mappable=im, label='value', ax=axs[0],
@@ -279,16 +290,18 @@ for i, (title, data) in enumerate(zip(titles, datasets)):
 
     if title == 'Thiessen polygons':
         data = np.flip(data, 0)
-    distances, values = sample_raster_along_line(
-        raster=data, extent=(minx, maxx, miny, maxy), line=PROFILE,
-        num_points=200)
-    if title == 'Thiessen polygons':
-        values = np.flip(values, 0)
-    axs[1].plot(distances, values, color='black')
-    axs[1].set_xlim(left=0, right=PROFILE.length)
-    axs[1].set_ylim(bottom=min(VALUE_RANGE), top=max(VALUE_RANGE))
-    axs[1].set_ylabel('value')
-    axs[1].set_xlabel('distance along profile')
+    if PLOT_PROFILE is True:
+        axs[0].plot(PROFILE.xy[0], PROFILE.xy[1], color='black', ls='--', lw=4)
+        distances, values = sample_raster_along_line(
+            raster=data, extent=(minx, maxx, miny, maxy), line=PROFILE,
+            num_points=200)
+        if title == 'Thiessen polygons':
+            values = np.flip(values, 0)
+        axs[1].plot(distances, values, color='black')
+        axs[1].set_xlim(left=0, right=PROFILE.length)
+        axs[1].set_ylim(bottom=min(VALUE_RANGE), top=max(VALUE_RANGE))
+        axs[1].set_ylabel('value')
+        axs[1].set_xlabel('distance along profile')
 
     plt.tight_layout()
     plt.savefig(f'GM_Param_Interp{i}.pdf')
