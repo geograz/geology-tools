@@ -30,13 +30,13 @@ deform = Deformation()
 # dictionary with input parameters of rockmass type to test
 
 NAME = 'rt1'  # name of rockmass type and filename to save results
-inputs = {'intact UCS [MPa]': [30, 35],  # sigci
-          'GSI': [50],  # GSI
-          'mi': [12],  # mi
-          'disturbance factor': [0.0, 0.2],  # D
-          'intact modulus - Ei [MPa]': [12000],  # Ei
-          'unit weight [MN/m³]': [0.026],  # unit weight
-          'tunnel depth [m]': [10, 50, 100]}  # tunnel depth / overburden
+inputs = {'intact UCS [MPa]': [30, 60, 90],  # sigci
+          'GSI': [35, 50, 65],  # GSI
+          'mi': [9, 12, 15],  # mi
+          'disturbance factor': [0.2],  # D
+          'intact modulus - Ei [MPa]': [8000, 12000, 16000],  # Ei
+          'unit weight [MN/m³]': [0.025, 0.026, 0.026],  # unit weight
+          'tunnel depth [m]': [100]}  # tunnel depth / overburden
 
 
 ###############################################################################

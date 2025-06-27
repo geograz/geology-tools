@@ -57,5 +57,6 @@ for i in range(3):
                  label=r"friction angle $\varphi$ [°]")
 
 plt.tight_layout()
+plt.show()
 plt.savefig('GU_MC_RandomField.jpg', dpi=800)
 
