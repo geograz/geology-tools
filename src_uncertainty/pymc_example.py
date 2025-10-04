@@ -1,3 +1,12 @@
+'''
+
+example based on:
+https://www.pymc.io/projects/docs/en/stable/learn/core_notebooks/GLM_linear.html
+
+Add Thuro Reference!
+
+'''
+
 
 import xarray as xr
 import matplotlib.pyplot as plt
