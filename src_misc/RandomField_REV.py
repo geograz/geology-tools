@@ -17,7 +17,6 @@ H_EXTENT = 100  # [m]
 SEED = 1
 MIN, MAX = 25, 35
 
-# 1. Define the slope geometry
 x = np.linspace(0, H_EXTENT, H_EXTENT*RES)  # horizontal extent
 z = x  # vertical extent (depth)
 X, Z = np.meshgrid(x, z)     # create meshgrid
