@@ -197,9 +197,14 @@ plt.close()
 
 
 # 2D histogram
-fig, ax = plt.subplots(figsize=(4, 4))
+fig, ax = plt.subplots(figsize=(4.5, 4))
 
-ax.hist2d(np.log(cpt['Fr (%)']), np.log(cpt['Qtn (-)']), bins=10, cmap='Grays')
+h = ax.hist2d(np.log(cpt['Fr (%)']), np.log(cpt['Qtn (-)']), bins=15,
+              cmap='Grays')
+
+# Add colorbar
+cbar = plt.colorbar(h[3], ax=ax)
+cbar.set_label('Count')
 
 ax.set_xticks(np.log([0.1, 1, 10]))
 ax.set_xticklabels(['0.1', '1', '10'])
@@ -214,10 +219,14 @@ plt.savefig(fr'{SAVE_FOLDER}\SC_2Dhistogram.pdf')
 plt.close()
 
 # hexbin plot
-fig, ax = plt.subplots(figsize=(4, 4))
+fig, ax = plt.subplots(figsize=(4.5, 4))
 
-ax.hexbin(np.log(cpt['Fr (%)']), np.log(cpt['Qtn (-)']), gridsize=10,
-          cmap='Grays')
+hb = ax.hexbin(np.log(cpt['Fr (%)']), np.log(cpt['Qtn (-)']), gridsize=15,
+               cmap='Grays')
+
+# Add colorbar
+cbar = plt.colorbar(hb, ax=ax)
+cbar.set_label('Count')
 
 ax.set_xticks(np.log([0.1, 1, 10]))
 ax.set_xticklabels(['0.1', '1', '10'])
