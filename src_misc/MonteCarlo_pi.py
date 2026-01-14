@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Created on Fri Jan 17 20:56:30 2025
+Script creates a visualization of how the number pi can be approximated with
+Monte-Carlo simulation.
 
-@author: GEr
+Author: Dr. Georg H. Erharter
+License: MIT License
 """
 
 import numpy as np

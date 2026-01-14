@@ -1,3 +1,11 @@
+# -*- coding: utf-8 -*-
+"""
+Script creates creates a plot to visualize different statistics of random
+fields / randomness in general.
+
+Author: Dr. Georg H. Erharter
+License: MIT License
+"""
 
 import gstools as gs
 import numpy as np
@@ -104,6 +112,3 @@ fig.text(0.95, 0.10, "d", ha='center', va='bottom', fontsize=16)
 
 plt.tight_layout()
 plt.savefig('SC_Randomness.pdf')
-plt.show()
-
-

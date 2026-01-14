@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-Created on Sat Dec 16 15:04:17 2023
+Script plots exemplary anisotropic random fields of a slope model.
 
-@author: GEr
+Author: Dr. Georg H. Erharter
+License: MIT License
 """
 
 import numpy as np
@@ -57,6 +58,4 @@ for i in range(3):
                  label=r"friction angle $\varphi$ [°]")
 
 plt.tight_layout()
-plt.show()
 plt.savefig('GU_MC_RandomField.jpg', dpi=800)
-

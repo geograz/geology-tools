@@ -1,3 +1,10 @@
+# -*- coding: utf-8 -*-
+"""
+Script creates a visualization of the rock cycle as a directed cyclic graph.
+
+Author: Dr. Georg H. Erharter
+License: MIT License
+"""
 
 from graphviz import Digraph
 

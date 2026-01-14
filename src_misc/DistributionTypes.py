@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Spyder Editor
+Script creates a visualization of 4 different types of statistical
+distributions.
 
-This is a temporary script file.
+Author: Dr. Georg H. Erharter
+License: MIT License
 """
 
 import numpy as np
@@ -68,6 +70,5 @@ for i, (name, dist) in enumerate(DISTRIBUTIONS.items()):
     # ax_cdf.legend(loc='upper right')
 
 plt.tight_layout()
-plt.show()
 plt.savefig('SC_DistributionTypes.pdf')
 

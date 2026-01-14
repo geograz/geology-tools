@@ -1,8 +1,5 @@
 # -*- coding: utf-8 -*-
 """
-Created on Wed Apr 28 14:00:44 2021
-author: Georg H. Erharter
-
 Python script that computes rockmass parameters for a set of multiple input
 parameters based on the Hoek Brown failure criterion. An application would be
 if multiple sets of rockmass parameters for different overburdens and / or
@@ -14,7 +11,10 @@ Code requires the custom library "RM_lib.py" to work.
 
 No guarantee is given on the flawless functionality of the code and the code is
 licensed under the MIT License (see license file in repository).
-Parts of the code are based on: http://geologyandpython.com/hoek-brown.html
+Parts of the code are based on: http://geologyandpython.com/hoek-brown.html2
+
+Author: Dr. Georg H. Erharter
+License: MIT License
 """
 
 import pandas as pd

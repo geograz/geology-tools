@@ -9,10 +9,25 @@ I reused it then to share code for my first book **Engineering Geology in the Fa
 
 ```
 Parametric_Rockmass_Studies
-├── src_misc			- contains miscellaneous codes for different not further specified things and visualizations
-│   ├── G_animation.py			- Script that produces an animation from frames to visualize synthetic rock mass models and other 3D models.
+├── src_misc			- contains miscellaneous codes
+│   ├── DistributionTypes.py			- Script creates a visualization of 4 different types of statistical distributions.
+│   ├── Lorenz.py			- Script creates a visualization of the Lorenz attractor.
+│   ├── MonteCarlo_pi.py			- Script creates a visualization of how the number pi can be approximated with Monte-Carlo simulation.
+│   ├── PlotTypes.py			- Script creates various plot types for demonstration purposes of the plot types.
+│   ├── RandomField_REV.py			- Script creates a plot to visualize random fields and the determination of representative elementary volumes for parameters.
+│   ├── Randomness.py			- Script creates creates a plot to visualize different statistics of random fields / randomness in general.
+│   ├── RockCycle.py			- Script creates a visualization of the rock cycle as a directed cyclic graph.
 ├── src_rockmass			- contains codes for either (hard rock) structural geological or rock engineering purposes
+│   ├── apparent dip calculator.py			- Script for calculation of the apparent dip.
+│   ├── mean orientation calculator.py			- Script calculates the mean orientation of structural geological data via vector summation from .csv spreadsheets.
+│   ├── RM_lib.py			- Script that computes rockmass parameters for a set of multiple input parameters based on the Hoek Brown failure criterion.
+│   ├── RM_main.py			- script that computes rockmass parameters for a set of multiple input parameters based on the Hoek Brown failure criterion.
+│   ├── stereonet.py			- Script plots great circles and poles of structural geological orientation data onto a lower hemisphere projection.
 ├── src_uncertainty			- contains codes for ground-related uncertainty related work
+│   ├── MonteCarlo_Vermeer.py			- Script does an exemplary Monte-Carlo simulation for tunnel face stability based on Vermeer et al. (2002).
+│   ├── PyMC_example.py			- Script does an exemplary Bayesian linear regression for demonstration purposes.
+│   ├── RandomField.py			- Script plots exemplary anisotropic random fields of a slope model.
+│   ├── Well_Maps.py			- Script plots various maps with data to visualize parameter interpolation techniques and spatial uncertainty estimation techniques.
 ├── .gitignore
 ├── LICENSE.txt			- file with specifications of the applied MIT License
 ├── pyproject.toml			- dependency file to use with uv
@@ -21,15 +36,9 @@ Parametric_Rockmass_Studies
 ```
 
 
-
 ## Requirements
 
-The environment is set up using `conda`.
-
-To do this create an environment called `geology-tools` using the `environment.yaml` with the help of `conda`.
-```bash
-conda env create --file environment.yaml
-```
+The environment is set up `uv` https://docs.astral.sh/uv/
 
 
 ## reservations

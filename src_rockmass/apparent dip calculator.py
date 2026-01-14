@@ -1,5 +1,12 @@
-# tool for calculation of the apparent dip
-# background info: https://en.wikipedia.org/wiki/Strike_and_dip
+# -*- coding: utf-8 -*-
+"""
+Script for calculation of the apparent dip.
+background info: https://en.wikipedia.org/wiki/Strike_and_dip
+
+Author: Dr. Georg H. Erharter
+License: MIT License
+"""
+
 import tkinter as tk
 from tkinter import ttk
 from math import degrees, atan, sin, radians, tan

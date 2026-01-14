@@ -1,10 +1,15 @@
 '''
+Script does an exemplary Bayesian linear regression for demonstration purposes.
 
 example based on:
 https://www.pymc.io/projects/docs/en/stable/learn/core_notebooks/GLM_linear.html
 
-Add Thuro Reference!
+Point load data digitized from Thuro (2010) - "Empfehlung Nr. 5
+“Punktlastversuche an Gesteinsproben“ des Arbeitskreises 3.3 “Versuchstechnik
+Fels“ der Deutschen Gesellschaft für Geotechnik"
 
+Author: Dr. Georg H. Erharter
+License: MIT License
 '''
 
 
@@ -111,5 +116,3 @@ axs[1].set_ylabel('probability density')
 
 plt.tight_layout()
 plt.savefig('GU_BayesExample1.pdf')
-
-

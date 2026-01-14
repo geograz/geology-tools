@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-Created on Wed Apr 16 18:21:16 2025
+Script creates various plot types for demonstration purposes of the plot types.
 
-@author: GEr
+Author: Dr. Georg H. Erharter
+License: MIT License
 """
 
 from matplotlib.lines import Line2D
-from matplotlib.patches import Rectangle, Patch
+from matplotlib.patches import Rectangle
 import matplotlib.pyplot as plt
 from matplotlib.ticker import ScalarFormatter
 import numpy as np
@@ -337,23 +338,3 @@ for (i, j), val in np.ndenumerate(corr_matrix.values):
 plt.tight_layout()
 plt.savefig(fr'{SAVE_FOLDER}\SC_CorrHeatmap.pdf')
 plt.close()
-
-
-#######################
-# ---- cyclic and orientation dependent data
-# Stereonets
-
-# Rose diagrams
-
-# polar plots (e.g. to show anisotropy of tests)
-
-
-#######################
-# ---- multivariate data and special plots
-
-# ternary diagrams
-
-# radar charts
-
-# parallel coordinates plot
-

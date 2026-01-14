@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 """
+Script plots various maps with data to visualize parameter interpolation
+techniques and spatial uncertainty estimation techniques.
+
 Uncertainty estimation and quantification is increasingly important in geo-
 scientific and geotechnical applications. One approach is to quantify
 uncertainty in terms of the distance to the next source of information (e.g,
@@ -7,6 +10,9 @@ outcrop, well, geophysical profile etc.).
 
 Given a set of wells, this code computes and visualizes a raster that contains
 information about the distances from each raster point to the next well.
+
+Author: Dr. Georg H. Erharter
+License: MIT License
 """
 
 import matplotlib.pyplot as plt

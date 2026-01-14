@@ -1,3 +1,12 @@
+# -*- coding: utf-8 -*-
+"""
+Script calculates the mean orientation of structural geological data via vector
+summation from .csv spreadsheets.
+
+Author: Dr. Georg H. Erharter
+License: MIT License
+"""
+
 import matplotlib.pyplot as plt
 import mpl_toolkits.mplot3d.art3d as art3d
 from mpl_toolkits.mplot3d import axes3d

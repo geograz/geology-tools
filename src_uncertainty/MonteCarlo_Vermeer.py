@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Created on Mon Apr 14 14:32:37 2025
+Script does an exemplary Monte-Carlo simulation for tunnel face stability based
+on Vermeer et al. (2002).
 
-@author: GEr
+Author: Dr. Georg H. Erharter
+License: MIT License
 """
 
 import matplotlib.gridspec as gridspec

@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-Created on Sat Jan  4 11:37:11 2025
+Script creates a visualization of the Lorenz attractor.
 
-@author: GEr
+Author: Dr. Georg H. Erharter
+License: MIT License
 """
 
 import matplotlib.pyplot as plt
@@ -41,7 +42,6 @@ for i in range(num_steps):
     xyzs[i + 1] = xyzs[i] + lorenz(xyzs[i]) * dt
 
 # Plot
-
 fig, ax = plt.subplots(figsize=(5, 4))
 
 ax.plot(xyzs[:, 0], xyzs[:, 2], color='black', lw=0.2)
@@ -58,14 +58,3 @@ ax.spines['left'].set_visible(False)
 
 plt.tight_layout()
 plt.savefig('GE_lorenz.pdf')
-
-# ax = plt.figure().add_subplot(projection='3d')
-
-# ax.plot(*xyzs.T, lw=0.6)
-# ax.set_xlabel("X Axis")
-# ax.set_ylabel("Y Axis")
-# ax.set_zlabel("Z Axis")
-# ax.set_title("Lorenz Attractor")
-
-# plt.show()
-

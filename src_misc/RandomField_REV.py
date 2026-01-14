@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Created on Sat Dec 16 15:04:17 2023
+Script creates a plot to visualize random fields and the determination of
+representative elementary volumes for parameters.
 
-@author: GEr
+Author: Dr. Georg H. Erharter
+License: MIT License
 """
 
 import numpy as np
@@ -81,9 +83,4 @@ axs[1].set_xlabel('sampling window edge length [m]')
 axs[1].set_ylabel(r"friction angle $\varphi$ [°]")
 
 plt.tight_layout()
-
 plt.savefig('GM_RandomField_REV.pdf', dpi=600)
-
-plt.show()
-
-print('\n')

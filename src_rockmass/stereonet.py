@@ -11,6 +11,9 @@ Rock Engineering"
 freely available under:
 
 https://www.rocscience.com/assets/resources/learning/Block-Theory-and-Its-Application-to-Rock-Engineering.pdf
+
+Author: Dr. Georg H. Erharter
+License: MIT License
 '''
 
 import matplotlib.pyplot as plt
