@@ -1,0 +1,27 @@
+[project]
+name = "geology-tools-uv"
+version = "0.0.0"
+requires-python = ">=3.11"
+dependencies = [
+    "graphviz",
+    "gstools",
+    "ipykernel",
+    "ipython",
+    "matplotlib",
+    "numba",
+    "numpy",
+    "nutpie",
+    "openpyxl",
+    "pandas",
+    "pip",
+    "pykrige",
+    "rasterio",
+    "scipy",
+    "shapely",
+    "tqdm",
+    "pymc",
+    "xarray",
+]
+
+[tool.uv]
+dev-dependencies = []
