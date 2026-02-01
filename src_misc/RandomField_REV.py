@@ -80,7 +80,7 @@ ticks = np.arange(center+1, step=RES*10)
 axs[1].set_xticks(ticks)
 axs[1].set_xticklabels((ticks/RES*2).astype(int))
 axs[1].set_xlabel('sampling window edge length [m]')
-axs[1].set_ylabel(r"friction angle $\varphi$ [°]")
+axs[1].set_ylabel(r"average friction angle $\varphi$' [°]")
 
 plt.tight_layout()
 plt.savefig('GM_RandomField_REV.pdf', dpi=600)

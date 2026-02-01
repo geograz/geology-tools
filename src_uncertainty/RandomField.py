@@ -55,7 +55,7 @@ for i in range(3):
     ax.set_yticklabels([0, 30, 60])
 
     fig.colorbar(im, ax=ax, orientation='horizontal',
-                 label=r"friction angle $\varphi$ [°]")
+                 label=r"eff. friction angle $\varphi$' [°]")
 
 plt.tight_layout()
-plt.savefig('GU_MC_RandomField.jpg', dpi=800)
+plt.savefig('GU_MC_RandomField.jpg', dpi=1200)

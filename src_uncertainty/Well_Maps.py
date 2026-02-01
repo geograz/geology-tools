@@ -155,7 +155,7 @@ def uncertainty_map(uncertainty_raster: np.array, iso_line_spacing: float,
 
     ax.set_aspect('equal')
 
-    draw_map_grid(ax, ll, ur)
+    draw_map_grid(ax, ll, ur, 30)
 
     # add colorbar to plot
     divider = make_axes_locatable(ax)
@@ -174,7 +174,7 @@ def uncertainty_map(uncertainty_raster: np.array, iso_line_spacing: float,
 
 DIST = 30  # [m] extend of raster beyond wells
 RASTER_RESOLUTION = 1  # [m]  horizontal resolution of raster
-GRID_RESOLUTION = 1000  # [m]  resolution of grid over map
+GRID_RESOLUTION = 30  # [m]  resolution of custom grid over map
 SAVE_IMAGES = True  # whether or not an images should be saved
 VALUE_RANGE = (0, 100)  # range of values to assign to wells
 PLOT_PROFILE = True  # if a profile should be drawn through the maps
