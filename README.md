@@ -2,7 +2,7 @@
 
 This repository was originally created to collect tools that I created as an aid for my academic and professional work in geology and geotechnics.
 
-I reused it then to share code for my first book **Engineering Geology in the Face of Uncertainty** (2026) which can be found as an OpenAccess book under this link.
+I reused it then to share code for my first book **Engineering Geology in the Face of Uncertainty** (2027) which can be found here: https://www.routledge.com/Engineering-Geology-in-the-Face-of-Uncertainty/Erharter/p/book/9781041066019
 
 
 ## repository structure
